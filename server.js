@@ -1,7 +1,8 @@
-﻿const express = require('express');
+const express = require('express');
 const multer = require('multer');
 const ExcelJS = require('exceljs');
 const path = require('path');
+const Papa = require('papaparse');
 
 const app = express();
 const upload = multer({ storage: multer.memoryStorage() });
@@ -382,6 +383,16 @@ app.post('/', upload.single('excelFile'), async (req, res) => {
     if (!req.file || !req.file.buffer || req.file.size === 0) {
       return sendError(res, 'Please upload a valid Excel file.', 400, isFetchRequest);
     }
+    const originalName = String(req.file.originalname || '');
+    const ext = path.extname(originalName).toLowerCase();
+    if (ext && ext !== '.xlsx' && ext !== '.csv') {
+      return sendError(
+        res,
+        'Only .xlsx or .csv files are supported. Please save your file as .xlsx or .csv and try again.',
+        400,
+        isFetchRequest
+      );
+    }
 
     const rawFilterInput = req.body.filterValues;
     const filters = parseFilters(rawFilterInput);
@@ -390,6 +401,39 @@ app.post('/', upload.single('excelFile'), async (req, res) => {
     }
     if (filters.length === 0) {
       return sendError(res, 'No valid filters entered.', 400, isFetchRequest);
+    }
+
+    if (ext === '.csv') {
+      const csvText = req.file.buffer.toString('utf8');
+      const parsed = Papa.parse(csvText, { header: true, skipEmptyLines: true });
+      const rows = Array.isArray(parsed.data) ? parsed.data : [];
+      const headers = parsed.meta && parsed.meta.fields ? parsed.meta.fields : [];
+
+      const filePathHeader = headers.find((h) => normalizeHeader(h) === 'file path') || null;
+      if (!filePathHeader) {
+        return sendError(
+          res,
+          "The CSV file does not contain a 'File Path' column.",
+          400,
+          isFetchRequest
+        );
+      }
+
+      const filteredRows = rows.filter((row) => containsAny(row[filePathHeader], filters));
+
+      if (filteredRows.length === 0) {
+        return sendError(res, 'No records matched the filters you entered.', 400, isFetchRequest);
+      }
+
+      const csvOutput = Papa.unparse({
+        fields: headers,
+        data: filteredRows.map((row) => headers.map((h) => row[h]))
+      });
+
+      const fileName = ensureCsvName(req.body.outputFileName);
+      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+      res.setHeader('Content-Disposition', 'attachment; filename="' + fileName + '"');
+      return res.send(csvOutput);
     }
 
     const workbook = new ExcelJS.Workbook();
@@ -539,6 +583,23 @@ function ensureXlsxName(input) {
   }
   if (ext.toLowerCase() !== '.xlsx') {
     return safeName.slice(0, -ext.length) + '.xlsx';
+  }
+  return safeName;
+}
+
+function ensureCsvName(input) {
+  const rawName = String(input || '').trim();
+  if (!rawName) {
+    return 'FilteredDocuments.csv';
+  }
+
+  const safeName = path.basename(rawName);
+  const ext = path.extname(safeName);
+  if (!ext) {
+    return safeName + '.csv';
+  }
+  if (ext.toLowerCase() !== '.csv') {
+    return safeName.slice(0, -ext.length) + '.csv';
   }
   return safeName;
 }
