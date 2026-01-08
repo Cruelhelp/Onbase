@@ -1,0 +1,99 @@
+﻿<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OnBaseFilter</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <div class="menubar">
+      <div class="menu-group">
+        <span class="menu-item">File</span>
+        <span class="menu-item">Edit</span>
+        <span class="menu-item">View</span>
+        <span class="menu-item">Help</span>
+      </div>
+      <div class="menu-title">OnBaseFilter</div>
+    </div>
+
+    <div class="app">
+      <aside class="sidebar">
+        <h2>Requirements</h2>
+        <ul class="sidebar-list">
+          <li>The Excel file must include a "File Path" column header.</li>
+          <li>The first worksheet is used for filtering.</li>
+          <li>Only rows matching any filter value are kept.</li>
+        </ul>
+
+        <div class="sidebar-card">
+          <h3>Quick tips</h3>
+          <p>Use commas, semicolons, or new lines to add multiple filters.</p>
+          <p>Matches are case-insensitive and keep original columns.</p>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="hero">
+          <p class="eyebrow">OnBaseFilter</p>
+          <h1>Filter Excel by File Path</h1>
+          <p class="lede">
+            Upload an Excel file, enter one or more file path fragments, and download a filtered
+            workbook.
+          </p>
+        </header>
+
+        <section class="panel">
+          <form class="form" id="filter-form" method="post" enctype="multipart/form-data">
+            <div class="field">
+              <label for="excelFile">Select Excel file (.xlsx or .xls)</label>
+              <div class="file-picker">
+                <input id="excelFile" name="excelFile" type="file" accept=".xlsx,.xls" required />
+                <span id="fileName" class="file-name">No file selected</span>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="filterValues">Enter one or more File Path filters</label>
+              <textarea
+                id="filterValues"
+                name="filterValues"
+                rows="5"
+                placeholder="Comma, semicolon, or newline separated"
+                required
+              ></textarea>
+              <p class="helper">Example: \\contracts\\2024, \\invoices\\ or client-name</p>
+            </div>
+
+            <div class="field">
+              <label for="outputFileName">Output file name (optional)</label>
+              <input
+                id="outputFileName"
+                name="outputFileName"
+                type="text"
+                placeholder="FilteredDocuments.xlsx"
+              />
+            </div>
+
+            <div class="actions">
+              <button type="submit">Filter and Download Excel</button>
+            </div>
+
+            <div id="message" class="message" role="alert" aria-live="polite"></div>
+          </form>
+
+          <div class="status-stream">
+            <h3>Live status</h3>
+            <div id="statusStream" class="status-log" role="log" aria-live="polite"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="statusbar">
+      <span id="status">Ready</span>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
